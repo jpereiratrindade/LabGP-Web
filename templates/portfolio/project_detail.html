@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.title }} | LabGP-Web{% endblock %}
+
+{% block content %}
+<section class="hero-panel compact">
+  <div>
+    <p class="section-kicker">Detalhe do projeto</p>
+    <h1>{{ project.title }}</h1>
+    <p class="hero-copy">{{ project.summary|default:"Sem resumo registrado." }}</p>
+  </div>
+  <div class="hero-meta">
+    <div class="hero-badge">{{ project.get_lifecycle_status_display }}</div>
+    <div class="hero-badge">{{ project.get_board_status_display }}</div>
+    {% if can_edit_project %}
+    <a class="hero-cta" href="{% url 'portfolio:project_update' slug=project.slug %}">Editar projeto</a>
+    {% endif %}
+    {% if portfolio_permissions.can_manage_governance %}
+    <a class="hero-cta" href="{% url 'portfolio:round_create' slug=project.slug %}">Nova rodada</a>
+    <a class="hero-cta" href="{% url 'portfolio:dai_create' slug=project.slug %}">Novo item DAI</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="detail-grid">
+  <article class="panel">
+    <h2>Dados principais</h2>
+    <dl class="detail-list">
+      <div><dt>Responsavel web</dt><dd>{{ project.responsible_user|default:"Nao definido" }}</dd></div>
+      <div><dt>Coordenacao</dt><dd>{{ project.coordinator|default:"Nao informado" }}</dd></div>
+      <div><dt>Instituicao</dt><dd>{{ project.institution }}</dd></div>
+      <div><dt>Programa</dt><dd>{{ project.program|default:"Nao informado" }}</dd></div>
+      <div><dt>Eixo</dt><dd>{{ project.thematic_axis|default:"Nao informado" }}</dd></div>
+      <div><dt>Edital</dt><dd>{{ project.call_notice|default:"Nao informado" }}</dd></div>
+      <div><dt>Entregas</dt><dd>{{ project.delivered_deliverables }}/{{ project.planned_deliverables }}</dd></div>
+    </dl>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <h2>Equipe do projeto</h2>
+      {% if can_edit_project %}
+      <a class="header-link" href="{% url 'portfolio:project_membership_create' slug=project.slug %}">Adicionar membro</a>
+      {% endif %}
+    </div>
+    <ul class="timeline-list">
+      <li>
+        <strong>{{ project.responsible_user|default:"Responsavel nao definido" }}</strong>
+        <span>Titular do projeto</span>
+        <p>Ownership principal da edicao web.</p>
+      </li>
+      {% for membership in project.memberships.all %}
+      <li>
+        <strong>{{ membership.user.get_username }}</strong>
+        <span>{{ membership.get_role_display }}</span>
+        {% if can_edit_project %}
+        <div class="inline-actions">
+          <a class="inline-link" href="{% url 'portfolio:project_membership_update' slug=project.slug pk=membership.pk %}">Editar papel</a>
+          <form class="inline-form" method="post" action="{% url 'portfolio:project_membership_delete' slug=project.slug pk=membership.pk %}">
+            {% csrf_token %}
+            <button class="inline-action-button" type="submit">Remover</button>
+          </form>
+        </div>
+        {% endif %}
+      </li>
+      {% empty %}
+      <li class="empty-state">Sem membros adicionais registrados.</li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <h2>Governanca</h2>
+      {% if portfolio_permissions.can_manage_governance %}
+      {% if project.governance_profile %}
+      <a class="header-link" href="{% url 'portfolio:governance_update' slug=project.slug %}">Editar perfil</a>
+      {% else %}
+      <a class="header-link" href="{% url 'portfolio:governance_create' slug=project.slug %}">Criar perfil</a>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% if project.governance_profile %}
+    <div class="score-band">
+      <div><span>Total</span><strong>{{ project.governance_profile.total_score }}</strong></div>
+      <div><span>Institucional</span><strong>{{ project.governance_profile.institutional_score }}</strong></div>
+      <div><span>Pesquisador</span><strong>{{ project.governance_profile.researcher_score }}</strong></div>
+    </div>
+    <p class="body-copy">{{ project.governance_profile.maturity_label }}</p>
+    <ul class="chip-list">
+      {% if project.governance_profile.has_adr %}<li>ADR</li>{% endif %}
+      {% if project.governance_profile.has_ddd %}<li>DDD</li>{% endif %}
+      {% if project.governance_profile.has_dai %}<li>DAI</li>{% endif %}
+      {% if project.governance_profile.has_policies %}<li>Politicas</li>{% endif %}
+      {% if project.governance_profile.has_tool_contracts %}<li>Contratos</li>{% endif %}
+      {% if project.governance_profile.has_approval_matrix %}<li>Aprovacao</li>{% endif %}
+      {% if project.governance_profile.has_audit_evidence %}<li>Evidencias</li>{% endif %}
+    </ul>
+    <h3>Proximos passos</h3>
+    <ul class="timeline-list">
+      {% for action in project.governance_profile.next_actions %}
+      <li><span>{{ action }}</span></li>
+      {% empty %}
+      <li class="empty-state">Sem proximos passos registrados.</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-state">Projeto ainda sem perfil de governanca.</p>
+    {% endif %}
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <h2>ADRs</h2>
+      {% if portfolio_permissions.can_manage_governance %}
+      <a class="header-link" href="{% url 'portfolio:adr_create' slug=project.slug %}">Novo ADR</a>
+      {% endif %}
+    </div>
+    <ul class="timeline-list">
+      {% for adr in project.adr_records.all %}
+      <li>
+        <strong>{{ adr.identifier }}</strong>
+        <span>{{ adr.title }}</span>
+        <p>{{ adr.decision|truncatechars:140 }}</p>
+        {% if portfolio_permissions.can_manage_governance %}
+        <a class="inline-link" href="{% url 'portfolio:adr_update' slug=project.slug pk=adr.pk %}">Editar ADR</a>
+        {% endif %}
+      </li>
+      {% empty %}
+      <li class="empty-state">Sem ADRs registrados.</li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <h2>DAI</h2>
+      {% if portfolio_permissions.can_manage_governance %}
+      <a class="header-link" href="{% url 'portfolio:dai_create' slug=project.slug %}">Novo item DAI</a>
+      {% endif %}
+    </div>
+    <ul class="timeline-list">
+      {% for dai in project.dai_entries.all %}
+      <li>
+        <strong>{{ dai.get_kind_display }}{% if dai.closed %} · fechado{% endif %}</strong>
+        <span>{{ dai.title }}</span>
+        <p>{{ dai.owner|default:"Sem responsavel" }}{% if dai.notes %} · {{ dai.notes|truncatechars:120 }}{% endif %}</p>
+        {% if portfolio_permissions.can_manage_governance %}
+        <a class="inline-link" href="{% url 'portfolio:dai_update' slug=project.slug pk=dai.pk %}">Editar item</a>
+        {% endif %}
+      </li>
+      {% empty %}
+      <li class="empty-state">Sem itens DAI.</li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="panel panel-wide">
+    <h2>Rodadas</h2>
+    <div class="table-wrap">
+      <table class="project-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Titulo</th>
+            <th>Status</th>
+            <th>Proximo gate</th>
+            <th>Artefatos</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for round in project.rounds.all %}
+          <tr>
+            <td>{{ round.identifier }}</td>
+            <td>{{ round.title }}</td>
+            <td><span class="pill">{{ round.get_status_display }}</span></td>
+            <td>{{ round.next_gate|default:"Nao definido" }}</td>
+            <td class="artifact-cell">
+              {% if round.spec_packet_path %}<code>{{ round.spec_packet_path }}</code>{% endif %}
+              {% if round.execution_plan_path %}<code>{{ round.execution_plan_path }}</code>{% endif %}
+              {% if round.evidence_path %}<code>{{ round.evidence_path }}</code>{% endif %}
+              {% if round.feedback_path %}<code>{{ round.feedback_path }}</code>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="empty-state">Sem rodadas registradas.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+{% endblock %}

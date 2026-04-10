@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Entrar | LabGP-Web{% endblock %}
+
+{% block content %}
+<section class="hero-panel compact">
+  <div>
+    <p class="section-kicker">Acesso</p>
+    <h1>Entrar no LabGP-Web</h1>
+    <p class="hero-copy">
+      Use uma conta registrada para acessar o portfolio, registrar projetos e
+      operar rodadas pela interface web.
+    </p>
+  </div>
+</section>
+
+<section class="panel login-panel">
+  <form method="post" class="form-grid form-grid-narrow">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<p class="field-error">{{ field.errors|join:", " }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    {% if form.non_field_errors %}
+      <p class="field-error">{{ form.non_field_errors|join:", " }}</p>
+    {% endif %}
+    <div class="form-actions">
+      <button class="header-button" type="submit">Entrar</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

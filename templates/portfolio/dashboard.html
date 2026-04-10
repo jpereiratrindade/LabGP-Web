@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Dashboard | LabGP-Web{% endblock %}
+
+{% block content %}
+<section class="hero-panel">
+  <div>
+    <p class="section-kicker">Primeiro MVP</p>
+    <h1>Gestao governada de projetos de pesquisa</h1>
+    <p class="hero-copy">
+      Esta interface combina o portfolio de projetos do LabGP com a trilha
+      operacional de governanca do LabGestao: projetos, ADR, DAI, rounds e
+      sinais de maturidade institucional.
+    </p>
+  </div>
+  <div class="hero-meta">
+    <div class="hero-badge">Django 5.2</div>
+    <div class="hero-badge">Orientado a rodadas</div>
+    <div class="hero-badge">Pronto para Sister</div>
+    {% if portfolio_permissions.can_manage_projects %}
+    <a class="hero-cta" href="{% url 'portfolio:project_create' %}">Registrar projeto</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="metric-grid">
+  <article class="metric-card">
+    <span class="metric-label">Projetos</span>
+    <strong>{{ metrics.project_count }}</strong>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">Em execucao</span>
+    <strong>{{ metrics.execution_count }}</strong>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">Impedimentos abertos</span>
+    <strong>{{ metrics.open_impediments }}</strong>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">Projetos governados</span>
+    <strong>{{ metrics.governed_projects }}</strong>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">Rodadas ativas</span>
+    <strong>{{ metrics.active_rounds }}</strong>
+  </article>
+</section>
+
+<section class="content-grid">
+  <article class="panel panel-wide">
+    <div class="panel-header">
+      <div>
+        <p class="section-kicker">Portfolio</p>
+        <h2>Projetos acompanhados</h2>
+      </div>
+    </div>
+    <form class="filter-bar" method="get">
+      <div class="filter-field filter-field-wide">
+        <label for="dashboard-search">Busca</label>
+        <input
+          id="dashboard-search"
+          type="search"
+          name="q"
+          value="{{ filter_state.q }}"
+          placeholder="Projeto, instituicao, coordenacao, programa ou linha"
+        >
+      </div>
+      <div class="filter-field">
+        <label for="dashboard-lifecycle">Fase</label>
+        <select id="dashboard-lifecycle" name="lifecycle_status">
+          <option value="">Todas</option>
+          {% for value, label in filter_options.lifecycle_statuses %}
+          <option value="{{ value }}"{% if filter_state.lifecycle_status == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="dashboard-board">Quadro</label>
+        <select id="dashboard-board" name="board_status">
+          <option value="">Todos</option>
+          {% for value, label in filter_options.board_statuses %}
+          <option value="{{ value }}"{% if filter_state.board_status == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button class="header-button" type="submit">Aplicar filtros</button>
+        {% if filters_active %}
+        <a class="header-link" href="{% url 'portfolio:dashboard' %}">Limpar</a>
+        {% endif %}
+      </div>
+    </form>
+    {% if filters_active %}
+    <p class="table-subtext filter-summary">
+      Exibindo {{ metrics.project_count }} projeto{{ metrics.project_count|pluralize }} com os filtros atuais.
+    </p>
+    {% endif %}
+    <div class="table-wrap">
+      <table class="project-table">
+        <thead>
+          <tr>
+            <th>Projeto</th>
+            <th>Fase</th>
+            <th>Quadro</th>
+            <th>Coord.</th>
+            <th>Impedimentos</th>
+            <th>Governanca</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for project in projects %}
+          <tr>
+            <td>
+              <a class="project-link" href="{% url 'portfolio:project_detail' slug=project.slug %}">{{ project.title }}</a>
+              <p class="table-subtext">{{ project.program|default:project.institution }}</p>
+            </td>
+            <td><span class="pill">{{ project.get_lifecycle_status_display }}</span></td>
+            <td><span class="pill pill-quiet">{{ project.get_board_status_display }}</span></td>
+            <td>{{ project.coordinator|default:"Nao informado" }}</td>
+            <td>{{ project.open_impediments_count }}</td>
+            <td>
+              {% if project.governance_profile %}
+                <strong>{{ project.governance_profile.total_score }}</strong>
+                <p class="table-subtext">{{ project.governance_profile.maturity_label|default:"Sem rotulo" }}</p>
+              {% else %}
+                <span class="muted">Sem perfil</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="empty-state">Nenhum projeto registrado ainda.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div>
+        <p class="section-kicker">Rodadas</p>
+        <h2>Ultimas movimentacoes</h2>
+      </div>
+    </div>
+    <ul class="timeline-list">
+      {% for round in recent_rounds %}
+      <li>
+        <strong>{{ round.identifier }}</strong>
+        <span>{{ round.title }}</span>
+        <p>{{ round.project.title }} · {{ round.get_status_display }}</p>
+      </li>
+      {% empty %}
+      <li class="empty-state">Sem rodadas registradas.</li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div>
+        <p class="section-kicker">DAI</p>
+        <h2>Impedimentos em aberto</h2>
+      </div>
+    </div>
+    <ul class="timeline-list">
+      {% for dai in open_impediments %}
+      <li>
+        <strong>{{ dai.title }}</strong>
+        <span>{{ dai.project.title }}</span>
+        <p>{{ dai.owner|default:"Sem responsavel" }}{% if dai.due_at %} · prazo {{ dai.due_at|date:"d/m/Y" }}{% endif %}</p>
+      </li>
+      {% empty %}
+      <li class="empty-state">Nenhum impedimento aberto.</li>
+      {% endfor %}
+    </ul>
+  </article>
+</section>
+{% endblock %}

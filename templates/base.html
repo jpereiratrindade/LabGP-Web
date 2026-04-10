@@ -1,0 +1,48 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LabGP-Web{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'portfolio/app.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-bar">
+      <div class="brand-block">
+        <p class="eyebrow">Governanca de projetos em rounds</p>
+        <a class="brand" href="{% url 'portfolio:dashboard' %}">LabGP-Web</a>
+        <p class="tagline">Portfolio, trilhas de decisao, rodadas e perfil de governanca em uma interface web inicial.</p>
+      </div>
+      <div class="header-actions">
+        {% if user.is_authenticated %}
+          <span class="user-chip">{{ user.get_username }}</span>
+          {% if portfolio_permissions.can_manage_projects %}
+          <a class="header-link" href="{% url 'portfolio:project_create' %}">Novo projeto</a>
+          {% endif %}
+          {% if portfolio_permissions.can_access_admin %}
+          <a class="header-link" href="{% url 'admin:index' %}">Admin</a>
+          {% endif %}
+          <form action="{% url 'logout' %}" method="post">
+            {% csrf_token %}
+            <button class="header-button" type="submit">Sair</button>
+          </form>
+        {% else %}
+          <a class="header-link" href="{% url 'login' %}">Entrar</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  <main class="page-shell">
+    {% if messages %}
+      <section class="messages-stack">
+        {% for message in messages %}
+          <article class="message message-{{ message.tags|default:'info' }}">{{ message }}</article>
+        {% endfor %}
+      </section>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
