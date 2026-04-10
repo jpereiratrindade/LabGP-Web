@@ -200,6 +200,10 @@ a {
   gap: 18px;
 }
 
+.content-grid-tight {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
 .metric-grid {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   margin-bottom: 22px;

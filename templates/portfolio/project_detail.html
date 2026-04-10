@@ -23,6 +23,82 @@
 </section>
 
 <section class="detail-grid">
+  <article class="panel panel-wide">
+    <div class="panel-header">
+      <div>
+        <p class="section-kicker">Situacao atual</p>
+        <h2>Leitura operacional</h2>
+      </div>
+      {% if portfolio_permissions.can_manage_governance and active_round %}
+      <a class="header-link" href="{% url 'portfolio:round_update' slug=project.slug pk=active_round.pk %}">Atualizar rodada ativa</a>
+      {% endif %}
+    </div>
+    <div class="score-band">
+      <div>
+        <span>Rodada ativa</span>
+        <strong>{% if active_round %}{{ active_round.identifier }}{% else %}Sem rodada ativa{% endif %}</strong>
+      </div>
+      <div>
+        <span>Impedimentos abertos</span>
+        <strong>{{ open_impediments|length }}</strong>
+      </div>
+      <div>
+        <span>Proximo gate</span>
+        <strong>
+          {% if active_round and active_round.next_gate %}
+          {{ active_round.next_gate }}
+          {% elif latest_round and latest_round.next_gate %}
+          {{ latest_round.next_gate }}
+          {% else %}
+          Nao definido
+          {% endif %}
+        </strong>
+      </div>
+    </div>
+    <div class="content-grid content-grid-tight">
+      <div>
+        <h3>Rodada de referencia</h3>
+        {% if active_round %}
+        <p class="body-copy">
+          <strong>{{ active_round.identifier }} · {{ active_round.title }}</strong><br>
+          {{ active_round.intent|default:"Sem intencao registrada." }}
+        </p>
+        {% elif latest_round %}
+        <p class="body-copy">
+          <strong>{{ latest_round.identifier }} · {{ latest_round.title }}</strong><br>
+          Ultima rodada registrada com status {{ latest_round.get_status_display|lower }}.
+        </p>
+        {% else %}
+        <p class="empty-state">Ainda nao ha rodadas para orientar o fluxo operacional.</p>
+        {% endif %}
+      </div>
+      <div>
+        <h3>Impedimentos prioritarios</h3>
+        <ul class="timeline-list">
+          {% for dai in open_impediments %}
+          <li>
+            <strong>{{ dai.title }}</strong>
+            <span>{{ dai.owner|default:"Sem responsavel" }}</span>
+            <p>{% if dai.due_at %}Prazo {{ dai.due_at|date:"d/m/Y" }}{% else %}Sem prazo definido{% endif %}</p>
+          </li>
+          {% empty %}
+          <li class="empty-state">Sem impedimentos abertos no momento.</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div>
+        <h3>Proximos passos de governanca</h3>
+        <ul class="timeline-list">
+          {% for action in governance_actions_preview %}
+          <li><span>{{ action }}</span></li>
+          {% empty %}
+          <li class="empty-state">Sem proximos passos registrados na governanca.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </article>
+
   <article class="panel">
     <h2>Dados principais</h2>
     <dl class="detail-list">
@@ -156,7 +232,12 @@
   </article>
 
   <article class="panel panel-wide">
-    <h2>Rodadas</h2>
+    <div class="panel-header">
+      <h2>Rodadas</h2>
+      {% if portfolio_permissions.can_manage_governance %}
+      <a class="header-link" href="{% url 'portfolio:round_create' slug=project.slug %}">Nova rodada</a>
+      {% endif %}
+    </div>
     <div class="table-wrap">
       <table class="project-table">
         <thead>
@@ -172,7 +253,12 @@
           {% for round in project.rounds.all %}
           <tr>
             <td>{{ round.identifier }}</td>
-            <td>{{ round.title }}</td>
+            <td>
+              {{ round.title }}
+              {% if round.intent %}
+              <p class="table-subtext">{{ round.intent|truncatechars:120 }}</p>
+              {% endif %}
+            </td>
             <td><span class="pill">{{ round.get_status_display }}</span></td>
             <td>{{ round.next_gate|default:"Nao definido" }}</td>
             <td class="artifact-cell">
@@ -180,6 +266,11 @@
               {% if round.execution_plan_path %}<code>{{ round.execution_plan_path }}</code>{% endif %}
               {% if round.evidence_path %}<code>{{ round.evidence_path }}</code>{% endif %}
               {% if round.feedback_path %}<code>{{ round.feedback_path }}</code>{% endif %}
+              {% if portfolio_permissions.can_manage_governance %}
+              <div class="inline-actions">
+                <a class="inline-link" href="{% url 'portfolio:round_update' slug=project.slug pk=round.pk %}">Editar rodada</a>
+              </div>
+              {% endif %}
             </td>
           </tr>
           {% empty %}

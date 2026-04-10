@@ -174,12 +174,29 @@ def project_detail(request, slug):
         ),
         slug=slug,
     )
+    rounds = list(project.rounds.all())
+    dai_entries = list(project.dai_entries.all())
+    active_round = next(
+        (round_record for round_record in rounds if round_record.status == RoundRecord.Status.ACTIVE),
+        None,
+    )
+    latest_round = rounds[0] if rounds else None
+    open_impediments = [entry for entry in dai_entries if not entry.closed and entry.kind == DaiEntry.Kind.IMPEDIMENT]
+    governance_actions = (
+        project.governance_profile.next_actions[:3]
+        if getattr(project, "governance_profile", None)
+        else []
+    )
     return render(
         request,
         "portfolio/project_detail.html",
         {
             "project": project,
             "can_edit_project": can_manage_project(request.user, project),
+            "active_round": active_round,
+            "latest_round": latest_round,
+            "open_impediments": open_impediments,
+            "governance_actions_preview": governance_actions,
         },
     )
 
@@ -279,6 +296,27 @@ class RoundCreateView(GovernanceManagePermissionMixin, ProjectScopedMixin, Creat
     def form_valid(self, form):
         self.object = save_round_record(self.project, form.to_dto())
         messages.success(self.request, "Rodada registrada com sucesso.")
+        return HttpResponseRedirect(self.get_success_url())
+
+
+class RoundUpdateView(GovernanceManagePermissionMixin, ProjectScopedMixin, UpdateView):
+    model = RoundRecord
+    form_class = RoundRecordForm
+    template_name = "portfolio/round_form.html"
+    pk_url_kwarg = "pk"
+
+    def get_queryset(self):
+        return RoundRecord.objects.filter(project=self.project)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_title"] = f"Editar rodada {self.object.identifier}"
+        context["submit_label"] = "Salvar rodada"
+        return context
+
+    def form_valid(self, form):
+        self.object = save_round_record(self.project, form.to_dto(), instance=self.object)
+        messages.success(self.request, "Rodada atualizada com sucesso.")
         return HttpResponseRedirect(self.get_success_url())
 
 

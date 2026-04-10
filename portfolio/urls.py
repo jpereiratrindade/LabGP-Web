@@ -19,4 +19,5 @@ urlpatterns = [
     path("projects/<slug:slug>/dai/new/", views.DaiCreateView.as_view(), name="dai_create"),
     path("projects/<slug:slug>/dai/<int:pk>/edit/", views.DaiUpdateView.as_view(), name="dai_update"),
     path("projects/<slug:slug>/rounds/new/", views.RoundCreateView.as_view(), name="round_create"),
+    path("projects/<slug:slug>/rounds/<int:pk>/edit/", views.RoundUpdateView.as_view(), name="round_update"),
 ]

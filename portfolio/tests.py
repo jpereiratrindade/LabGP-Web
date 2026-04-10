@@ -249,6 +249,72 @@ class DashboardViewTests(TestCase):
             1,
         )
 
+    def test_round_update_view_updates_existing_round(self):
+        round_record = RoundRecord.objects.create(
+            project=self.project,
+            identifier="round-123",
+            title="Rodada inicial",
+            status=RoundRecord.Status.ACTIVE,
+            next_gate="Validacao",
+        )
+
+        self.client.login(username="tester", password="senha-forte-123")
+        self.assign_group(self.user, GROUP_GOVERNANCA)
+        response = self.client.post(
+            reverse("portfolio:round_update", kwargs={"slug": self.project.slug, "pk": round_record.pk}),
+            {
+                "identifier": "round-123",
+                "title": "Rodada revisada",
+                "status": RoundRecord.Status.REVIEWED,
+                "intent": "Atualizar leitura operacional.",
+                "next_gate": "Promocao",
+                "spec_packet_path": "spec-v2.md",
+                "execution_plan_path": "plan-v2.md",
+                "evidence_path": "evidence-v2.json",
+                "feedback_path": "feedback-v2.md",
+            },
+            follow=True,
+        )
+
+        round_record.refresh_from_db()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(round_record.title, "Rodada revisada")
+        self.assertEqual(round_record.status, RoundRecord.Status.REVIEWED)
+        self.assertContains(response, "Rodada atualizada com sucesso.")
+
+    def test_project_detail_shows_operational_status_summary(self):
+        RoundRecord.objects.create(
+            project=self.project,
+            identifier="round-active",
+            title="Rodada ativa",
+            status=RoundRecord.Status.ACTIVE,
+            intent="Fechar o fluxo da rodada.",
+            next_gate="Validacao",
+        )
+        DaiEntry.objects.create(
+            project=self.project,
+            kind=DaiEntry.Kind.IMPEDIMENT,
+            title="Dependencia externa",
+            owner="Equipe X",
+        )
+        self.project.governance_profile.maturity_label = "Governanca em consolidacao"
+        self.project.governance_profile.next_actions = [
+            "Fechar rodada ativa",
+            "Revisar evidencia principal",
+        ]
+        self.project.governance_profile.save(update_fields=["maturity_label", "next_actions"])
+
+        self.client.login(username="tester", password="senha-forte-123")
+        response = self.client.get(
+            reverse("portfolio:project_detail", kwargs={"slug": self.project.slug})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Leitura operacional")
+        self.assertContains(response, "round-active")
+        self.assertContains(response, "Dependencia externa")
+        self.assertContains(response, "Fechar rodada ativa")
+
     def test_dashboard_counts_only_active_rounds_in_active_metric(self):
         RoundRecord.objects.create(
             project=self.project,
@@ -401,6 +467,12 @@ class DashboardViewTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_governanca_user_can_edit_operational_records_but_not_projects(self):
+        round_record = RoundRecord.objects.create(
+            project=self.project,
+            identifier="round-governanca",
+            title="Rodada governanca",
+            status=RoundRecord.Status.ACTIVE,
+        )
         governance_user = get_user_model().objects.create_user(
             username="governanca",
             password="senha-forte-123",
@@ -412,9 +484,13 @@ class DashboardViewTests(TestCase):
         round_response = self.client.get(
             reverse("portfolio:round_create", kwargs={"slug": self.project.slug})
         )
+        round_update_response = self.client.get(
+            reverse("portfolio:round_update", kwargs={"slug": self.project.slug, "pk": round_record.pk})
+        )
 
         self.assertEqual(project_response.status_code, 403)
         self.assertEqual(round_response.status_code, 200)
+        self.assertEqual(round_update_response.status_code, 200)
 
     def test_project_detail_hides_edit_link_for_non_owner_coordinator(self):
         owner_user = get_user_model().objects.create_user(
