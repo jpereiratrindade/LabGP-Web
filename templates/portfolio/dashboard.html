@@ -47,6 +47,24 @@
   </article>
 </section>
 
+{% if not projects %}
+<section class="panel empty-panel">
+  <p class="section-kicker">Comeco da operacao</p>
+  <h2>O portfolio ainda esta vazio</h2>
+  <p class="body-copy">
+    Comece registrando o primeiro projeto para abrir a trilha operacional de
+    governanca, rodadas, ADRs e itens DAI nesta interface.
+  </p>
+  <div class="form-actions">
+    {% if portfolio_permissions.can_manage_projects %}
+    <a class="header-button" href="{% url 'portfolio:project_create' %}">Registrar primeiro projeto</a>
+    {% else %}
+    <span class="muted">Seu perfil atual pode consultar o portfolio, mas nao registrar projetos.</span>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
 <section class="content-grid">
   <article class="panel panel-wide">
     <div class="panel-header">
@@ -153,7 +171,12 @@
         <p>{{ round.project.title }} · {{ round.get_status_display }}</p>
       </li>
       {% empty %}
-      <li class="empty-state">Sem rodadas registradas.</li>
+      <li class="empty-state">
+        Sem rodadas registradas.
+        {% if portfolio_permissions.can_manage_governance and projects %}
+        <span class="empty-hint">Abra uma rodada em um projeto para tornar o fluxo mais observavel.</span>
+        {% endif %}
+      </li>
       {% endfor %}
     </ul>
   </article>
@@ -173,7 +196,10 @@
         <p>{{ dai.owner|default:"Sem responsavel" }}{% if dai.due_at %} · prazo {{ dai.due_at|date:"d/m/Y" }}{% endif %}</p>
       </li>
       {% empty %}
-      <li class="empty-state">Nenhum impedimento aberto.</li>
+      <li class="empty-state">
+        Nenhum impedimento aberto.
+        <span class="empty-hint">O dashboard volta a destacar esta area quando surgirem bloqueios operacionais.</span>
+      </li>
       {% endfor %}
     </ul>
   </article>

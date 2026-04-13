@@ -28,8 +28,13 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser
-.venv/bin/python manage.py seed_labgp_web_demo
 .venv/bin/python manage.py runserver
+```
+
+Se quiser popular o ambiente com dados de demonstracao, rode opcionalmente:
+
+```bash
+.venv/bin/python manage.py seed_labgp_web_demo
 ```
 
 ## PostgreSQL com pgvector via Podman no Silverblue
@@ -93,13 +98,18 @@ set +a
 ```bash
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser
-.venv/bin/python manage.py seed_labgp_web_demo
 ```
 
 5. Ainda na `toolbox`, inicie a aplicacao:
 
 ```bash
 .venv/bin/python manage.py runserver
+```
+
+Se quiser popular o ambiente com dados de demonstracao, rode opcionalmente:
+
+```bash
+.venv/bin/python manage.py seed_labgp_web_demo
 ```
 
 Persistencia local:

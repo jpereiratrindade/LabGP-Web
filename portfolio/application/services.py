@@ -25,6 +25,7 @@ def save_research_project(
     project.call_notice = dto.call_notice
     project.project_type = dto.project_type
     project.line = dto.line
+    project.source_repo_path = dto.source_repo_path
     project.lifecycle_status = dto.lifecycle_status
     project.board_status = dto.board_status
     project.software_intensive = dto.software_intensive
@@ -42,9 +43,17 @@ def save_research_project(
     project.has_data_governance = dto.has_data_governance
     project.has_validation_plan = dto.has_validation_plan
     project.has_public_policy_alignment = dto.has_public_policy_alignment
+    project.has_readme = dto.has_readme
+    project.has_ci = dto.has_ci
+    project.has_tests = dto.has_tests
+    project.tags = dto.tags
     project.problem_statement = dto.problem_statement
+    project.justification = dto.justification
     project.general_objective = dto.general_objective
+    project.specific_objectives = dto.specific_objectives
     project.methodology = dto.methodology
+    project.work_plan_summary = dto.work_plan_summary
+    project.expected_deliverables_summary = dto.expected_deliverables_summary
     if responsible_user and not project.responsible_user_id:
         project.responsible_user = responsible_user
     project.save()

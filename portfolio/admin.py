@@ -70,11 +70,11 @@ class ResearchProjectAdmin(PtBrLabelsAdminMixin, admin.ModelAdmin):
     inlines = [MembershipInline, GovernanceInline, AdrInline, DaiInline, RoundInline]
     fieldsets = (
         ("Identificacao", {"fields": ("title", "slug", "summary", "responsible_user", "coordinator", "institution")}),
-        ("Enquadramento", {"fields": ("program", "thematic_axis", "call_notice", "project_type", "line")}),
+        ("Enquadramento", {"fields": ("program", "thematic_axis", "call_notice", "project_type", "line", "source_repo_path")}),
         ("Operacao", {"fields": ("lifecycle_status", "board_status", "software_intensive")}),
         ("Cronograma e entregas", {"fields": ("start_date", "end_date", "duration_months", "planned_deliverables", "delivered_deliverables", "review_meetings")}),
-        ("Governanca do projeto", {"fields": ("has_methodology", "has_work_plan", "has_timeline", "has_budget_plan", "has_territorial_network", "has_data_governance", "has_validation_plan", "has_public_policy_alignment")}),
-        ("Escopo", {"fields": ("problem_statement", "general_objective", "methodology")}),
+        ("Governanca do projeto", {"fields": ("has_methodology", "has_work_plan", "has_timeline", "has_budget_plan", "has_territorial_network", "has_data_governance", "has_validation_plan", "has_public_policy_alignment", "has_readme", "has_ci", "has_tests", "tags")}),
+        ("Escopo", {"fields": ("problem_statement", "justification", "general_objective", "specific_objectives", "methodology", "work_plan_summary", "expected_deliverables_summary")}),
     )
     field_labels = {
         "title": "Titulo do projeto",
@@ -88,6 +88,7 @@ class ResearchProjectAdmin(PtBrLabelsAdminMixin, admin.ModelAdmin):
         "call_notice": "Edital",
         "project_type": "Tipo de projeto",
         "line": "Linha",
+        "source_repo_path": "Caminho do repositorio fonte",
         "lifecycle_status": "Fase do projeto",
         "board_status": "Status no quadro",
         "software_intensive": "Projeto intensivo em software",
@@ -105,9 +106,17 @@ class ResearchProjectAdmin(PtBrLabelsAdminMixin, admin.ModelAdmin):
         "has_data_governance": "Possui governanca de dados",
         "has_validation_plan": "Possui plano de validacao",
         "has_public_policy_alignment": "Possui alinhamento com politicas publicas",
+        "has_readme": "Possui README",
+        "has_ci": "Possui CI",
+        "has_tests": "Possui testes",
+        "tags": "Tags institucionais",
         "problem_statement": "Problema",
+        "justification": "Justificativa",
         "general_objective": "Objetivo geral",
+        "specific_objectives": "Objetivos especificos",
         "methodology": "Metodologia",
+        "work_plan_summary": "Resumo do plano de trabalho",
+        "expected_deliverables_summary": "Resumo das entregas esperadas",
     }
 
 

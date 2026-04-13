@@ -13,6 +13,7 @@ class ResearchProjectDTO:
     call_notice: str
     project_type: str
     line: str
+    source_repo_path: str
     lifecycle_status: str
     board_status: str
     software_intensive: bool
@@ -30,9 +31,17 @@ class ResearchProjectDTO:
     has_data_governance: bool
     has_validation_plan: bool
     has_public_policy_alignment: bool
+    has_readme: bool
+    has_ci: bool
+    has_tests: bool
+    tags: list[str]
     problem_statement: str
+    justification: str
     general_objective: str
+    specific_objectives: str
     methodology: str
+    work_plan_summary: str
+    expected_deliverables_summary: str
 
 
 @dataclass(frozen=True)

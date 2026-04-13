@@ -29,8 +29,26 @@ class PtBrAuthenticationForm(AuthenticationForm):
 
 
 class ResearchProjectForm(forms.ModelForm):
+    tags_text = forms.CharField(
+        required=False,
+        label="Tags institucionais",
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Uma tag por linha para facilitar leitura e busca institucional.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["tags_text"].initial = "\n".join(self.instance.tags)
+
+    def clean_tags_text(self):
+        raw_value = self.cleaned_data.get("tags_text", "")
+        return [line.strip() for line in raw_value.splitlines() if line.strip()]
+
     def to_dto(self) -> ResearchProjectDTO:
-        return ResearchProjectDTO(**self.cleaned_data)
+        cleaned_data = self.cleaned_data.copy()
+        cleaned_data["tags"] = cleaned_data.pop("tags_text", [])
+        return ResearchProjectDTO(**cleaned_data)
 
     class Meta:
         model = ResearchProject
@@ -44,6 +62,7 @@ class ResearchProjectForm(forms.ModelForm):
             "call_notice",
             "project_type",
             "line",
+            "source_repo_path",
             "lifecycle_status",
             "board_status",
             "software_intensive",
@@ -61,15 +80,26 @@ class ResearchProjectForm(forms.ModelForm):
             "has_data_governance",
             "has_validation_plan",
             "has_public_policy_alignment",
+            "has_readme",
+            "has_ci",
+            "has_tests",
             "problem_statement",
+            "justification",
             "general_objective",
+            "specific_objectives",
             "methodology",
+            "work_plan_summary",
+            "expected_deliverables_summary",
         ]
         widgets = {
             "summary": forms.Textarea(attrs={"rows": 4}),
             "problem_statement": forms.Textarea(attrs={"rows": 4}),
+            "justification": forms.Textarea(attrs={"rows": 4}),
             "general_objective": forms.Textarea(attrs={"rows": 4}),
+            "specific_objectives": forms.Textarea(attrs={"rows": 4}),
             "methodology": forms.Textarea(attrs={"rows": 5}),
+            "work_plan_summary": forms.Textarea(attrs={"rows": 4}),
+            "expected_deliverables_summary": forms.Textarea(attrs={"rows": 4}),
             "start_date": DateInput(),
             "end_date": DateInput(),
         }
@@ -83,6 +113,7 @@ class ResearchProjectForm(forms.ModelForm):
             "call_notice": "Edital",
             "project_type": "Tipo de projeto",
             "line": "Linha",
+            "source_repo_path": "Caminho do repositorio fonte",
             "lifecycle_status": "Fase do projeto",
             "board_status": "Status no quadro",
             "software_intensive": "Projeto intensivo em software",
@@ -100,9 +131,16 @@ class ResearchProjectForm(forms.ModelForm):
             "has_data_governance": "Possui governanca de dados",
             "has_validation_plan": "Possui plano de validacao",
             "has_public_policy_alignment": "Possui alinhamento com politicas publicas",
+            "has_readme": "Possui README",
+            "has_ci": "Possui CI",
+            "has_tests": "Possui testes",
             "problem_statement": "Problema",
+            "justification": "Justificativa",
             "general_objective": "Objetivo geral",
+            "specific_objectives": "Objetivos especificos",
             "methodology": "Metodologia",
+            "work_plan_summary": "Resumo do plano de trabalho",
+            "expected_deliverables_summary": "Resumo das entregas esperadas",
         }
 
 

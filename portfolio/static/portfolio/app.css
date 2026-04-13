@@ -20,10 +20,7 @@ body {
   margin: 0;
   min-height: 100vh;
   color: var(--text);
-  background:
-    radial-gradient(circle at top left, rgba(47, 111, 83, 0.15), transparent 28%),
-    radial-gradient(circle at top right, rgba(180, 92, 38, 0.14), transparent 22%),
-    linear-gradient(180deg, #fbf8f2 0%, var(--bg) 100%);
+  background: #ffffff;
   font-family: "Aptos", "Trebuchet MS", "Segoe UI", sans-serif;
 }
 
@@ -341,6 +338,14 @@ a {
   color: var(--accent);
 }
 
+.artifact-link {
+  display: inline-flex;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .inline-link {
   display: inline-flex;
   margin-top: 8px;
@@ -410,6 +415,27 @@ a {
 
 .empty-state {
   color: var(--muted);
+}
+
+.empty-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.empty-callout {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px dashed rgba(47, 111, 83, 0.28);
+  border-radius: 16px;
+  background: rgba(223, 238, 230, 0.36);
+}
+
+.empty-panel h2 {
+  margin-bottom: 10px;
 }
 
 .detail-list {
@@ -491,6 +517,28 @@ a {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 18px;
+}
+
+.form-section {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 16px;
+}
+
+.panel-subsection {
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(255, 250, 243, 0.86);
+  border: 1px solid rgba(216, 205, 187, 0.72);
+}
+
+.form-section-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.form-section-wide .form-grid {
+  grid-template-columns: 1fr;
 }
 
 .form-grid-narrow {

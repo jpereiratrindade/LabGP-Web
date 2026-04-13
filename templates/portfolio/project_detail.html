@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load portfolio_extras %}
 
 {% block title %}{{ project.title }} | LabGP-Web{% endblock %}
 
@@ -69,7 +70,14 @@
           Ultima rodada registrada com status {{ latest_round.get_status_display|lower }}.
         </p>
         {% else %}
-        <p class="empty-state">Ainda nao ha rodadas para orientar o fluxo operacional.</p>
+        <div class="empty-callout">
+          <p class="empty-state">Ainda nao ha rodadas para orientar o fluxo operacional.</p>
+          {% if portfolio_permissions.can_manage_governance %}
+          <a class="inline-link" href="{% url 'portfolio:round_create' slug=project.slug %}">Abrir primeira rodada</a>
+          {% else %}
+          <p class="empty-hint">Um usuario com papel de governanca pode abrir a primeira rodada.</p>
+          {% endif %}
+        </div>
         {% endif %}
       </div>
       <div>
@@ -92,7 +100,12 @@
           {% for action in governance_actions_preview %}
           <li><span>{{ action }}</span></li>
           {% empty %}
-          <li class="empty-state">Sem proximos passos registrados na governanca.</li>
+          <li class="empty-state">
+            Sem proximos passos registrados na governanca.
+            {% if portfolio_permissions.can_manage_governance and project.governance_profile %}
+            <span class="empty-hint">Atualize o perfil para deixar a manutencao institucional mais clara.</span>
+            {% endif %}
+          </li>
           {% endfor %}
         </ul>
       </div>
@@ -108,8 +121,58 @@
       <div><dt>Programa</dt><dd>{{ project.program|default:"Nao informado" }}</dd></div>
       <div><dt>Eixo</dt><dd>{{ project.thematic_axis|default:"Nao informado" }}</dd></div>
       <div><dt>Edital</dt><dd>{{ project.call_notice|default:"Nao informado" }}</dd></div>
+      <div><dt>Repositorio fonte</dt><dd>{{ project.source_repo_path|default:"Nao informado" }}</dd></div>
       <div><dt>Entregas</dt><dd>{{ project.delivered_deliverables }}/{{ project.planned_deliverables }}</dd></div>
     </dl>
+  </article>
+
+  <article class="panel">
+    <h2>Base tecnica e documental</h2>
+    <ul class="chip-list">
+      {% if project.has_readme %}<li>README</li>{% endif %}
+      {% if project.has_ci %}<li>CI</li>{% endif %}
+      {% if project.has_tests %}<li>Testes</li>{% endif %}
+      {% for tag in project.tags %}
+      <li>{{ tag }}</li>
+      {% endfor %}
+    </ul>
+    {% if not project.has_readme and not project.has_ci and not project.has_tests and not project.tags %}
+    <p class="empty-state">Sem sinais tecnicos ou tags institucionais registrados.</p>
+    {% endif %}
+  </article>
+
+  <article class="panel panel-wide">
+    <h2>Escopo e justificativa</h2>
+    <div class="content-grid content-grid-tight">
+      <div>
+        <h3>Problema</h3>
+        <p class="body-copy">{{ project.problem_statement|default:"Nao informado." }}</p>
+      </div>
+      <div>
+        <h3>Justificativa</h3>
+        <p class="body-copy">{{ project.justification|default:"Nao informada." }}</p>
+      </div>
+      <div>
+        <h3>Objetivo geral</h3>
+        <p class="body-copy">{{ project.general_objective|default:"Nao informado." }}</p>
+      </div>
+      <div>
+        <h3>Objetivos especificos</h3>
+        <p class="body-copy">{{ project.specific_objectives|default:"Nao informados." }}</p>
+      </div>
+      <div>
+        <h3>Metodologia</h3>
+        <p class="body-copy">{{ project.methodology|default:"Nao informada." }}</p>
+      </div>
+      <div>
+        <h3>Plano de trabalho</h3>
+        <p class="body-copy">{{ project.work_plan_summary|default:"Nao informado." }}</p>
+      </div>
+      <div>
+        <h3>Entregas esperadas</h3>
+        <p class="body-copy">{{ project.expected_deliverables_summary|default:"Nao informadas." }}</p>
+      </div>
+    </div>
   </article>
 
   <article class="panel">
@@ -140,7 +203,12 @@
         {% endif %}
       </li>
       {% empty %}
-      <li class="empty-state">Sem membros adicionais registrados.</li>
+      <li class="empty-state">
+        Sem membros adicionais registrados.
+        {% if can_edit_project %}
+        <span class="empty-hint">Adicione colaboradores para compartilhar a manutencao do portfolio.</span>
+        {% endif %}
+      </li>
       {% endfor %}
     </ul>
   </article>
@@ -177,11 +245,23 @@
       {% for action in project.governance_profile.next_actions %}
       <li><span>{{ action }}</span></li>
       {% empty %}
-      <li class="empty-state">Sem proximos passos registrados.</li>
+      <li class="empty-state">
+        Sem proximos passos registrados.
+        {% if portfolio_permissions.can_manage_governance %}
+        <span class="empty-hint">Preencha proximos passos para explicitar a manutencao institucional esperada.</span>
+        {% endif %}
+      </li>
       {% endfor %}
     </ul>
     {% else %}
-    <p class="empty-state">Projeto ainda sem perfil de governanca.</p>
+    <div class="empty-callout">
+      <p class="empty-state">Projeto ainda sem perfil de governanca.</p>
+      {% if portfolio_permissions.can_manage_governance %}
+      <a class="inline-link" href="{% url 'portfolio:governance_create' slug=project.slug %}">Criar perfil de governanca</a>
+      {% else %}
+      <p class="empty-hint">Um usuario com papel de governanca pode criar esse perfil.</p>
+      {% endif %}
+    </div>
     {% endif %}
   </article>
 
@@ -203,7 +283,12 @@
         {% endif %}
       </li>
       {% empty %}
-      <li class="empty-state">Sem ADRs registrados.</li>
+      <li class="empty-state">
+        Sem ADRs registrados.
+        {% if portfolio_permissions.can_manage_governance %}
+        <span class="empty-hint">Registre a primeira decisao para iniciar a memoria arquitetural do projeto.</span>
+        {% endif %}
+      </li>
       {% endfor %}
     </ul>
   </article>
@@ -226,7 +311,12 @@
         {% endif %}
       </li>
       {% empty %}
-      <li class="empty-state">Sem itens DAI.</li>
+      <li class="empty-state">
+        Sem itens DAI.
+        {% if portfolio_permissions.can_manage_governance %}
+        <span class="empty-hint">Use DAI para tornar visiveis decisoes, acoes e impedimentos da operacao.</span>
+        {% endif %}
+      </li>
       {% endfor %}
     </ul>
   </article>
@@ -262,10 +352,22 @@
             <td><span class="pill">{{ round.get_status_display }}</span></td>
             <td>{{ round.next_gate|default:"Nao definido" }}</td>
             <td class="artifact-cell">
-              {% if round.spec_packet_path %}<code>{{ round.spec_packet_path }}</code>{% endif %}
-              {% if round.execution_plan_path %}<code>{{ round.execution_plan_path }}</code>{% endif %}
-              {% if round.evidence_path %}<code>{{ round.evidence_path }}</code>{% endif %}
-              {% if round.feedback_path %}<code>{{ round.feedback_path }}</code>{% endif %}
+              {% if round.spec_packet_path %}
+              <a class="artifact-link" href="{{ round.spec_packet_path|artifact_href }}" target="_blank" rel="noopener noreferrer">{{ round.spec_packet_path|artifact_label }}</a>
+              <p class="table-subtext">{{ round.spec_packet_path }}</p>
+              {% endif %}
+              {% if round.execution_plan_path %}
+              <a class="artifact-link" href="{{ round.execution_plan_path|artifact_href }}" target="_blank" rel="noopener noreferrer">{{ round.execution_plan_path|artifact_label }}</a>
+              <p class="table-subtext">{{ round.execution_plan_path }}</p>
+              {% endif %}
+              {% if round.evidence_path %}
+              <a class="artifact-link" href="{{ round.evidence_path|artifact_href }}" target="_blank" rel="noopener noreferrer">{{ round.evidence_path|artifact_label }}</a>
+              <p class="table-subtext">{{ round.evidence_path }}</p>
+              {% endif %}
+              {% if round.feedback_path %}
+              <a class="artifact-link" href="{{ round.feedback_path|artifact_href }}" target="_blank" rel="noopener noreferrer">{{ round.feedback_path|artifact_label }}</a>
+              <p class="table-subtext">{{ round.feedback_path }}</p>
+              {% endif %}
               {% if portfolio_permissions.can_manage_governance %}
               <div class="inline-actions">
                 <a class="inline-link" href="{% url 'portfolio:round_update' slug=project.slug pk=round.pk %}">Editar rodada</a>
@@ -275,7 +377,12 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="5" class="empty-state">Sem rodadas registradas.</td>
+            <td colspan="5" class="empty-state">
+              Sem rodadas registradas.
+              {% if portfolio_permissions.can_manage_governance %}
+              <span class="empty-hint">Abra a primeira rodada para conectar intencao, plano, evidencia e feedback.</span>
+              {% endif %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>

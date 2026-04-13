@@ -17,14 +17,82 @@
 <section class="panel">
   <form method="post" class="form-grid">
     {% csrf_token %}
-    {% for field in form %}
-      <div class="form-field {% if field.field.widget.input_type == 'checkbox' %}form-field-checkbox{% endif %}">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
-        {% if field.errors %}<p class="field-error">{{ field.errors|join:", " }}</p>{% endif %}
+    <section class="form-section panel-subsection">
+      <div class="form-section-header">
+        <p class="section-kicker">Identificacao</p>
+        <h2>Nucleo do projeto</h2>
       </div>
-    {% endfor %}
+      <div class="form-grid">
+        {% for field in form %}
+          {% if field.name == "title" or field.name == "summary" or field.name == "coordinator" or field.name == "institution" or field.name == "program" or field.name == "thematic_axis" or field.name == "call_notice" or field.name == "project_type" or field.name == "line" or field.name == "source_repo_path" %}
+          <div class="form-field {% if field.field.widget.input_type == 'checkbox' %}form-field-checkbox{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+            {% if field.errors %}<p class="field-error">{{ field.errors|join:", " }}</p>{% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="form-section panel-subsection">
+      <div class="form-section-header">
+        <p class="section-kicker">Operacao</p>
+        <h2>Fase, tempo e entregas</h2>
+      </div>
+      <div class="form-grid">
+        {% for field in form %}
+          {% if field.name == "lifecycle_status" or field.name == "board_status" or field.name == "software_intensive" or field.name == "start_date" or field.name == "end_date" or field.name == "duration_months" or field.name == "planned_deliverables" or field.name == "delivered_deliverables" or field.name == "review_meetings" %}
+          <div class="form-field {% if field.field.widget.input_type == 'checkbox' %}form-field-checkbox{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+            {% if field.errors %}<p class="field-error">{{ field.errors|join:", " }}</p>{% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="form-section panel-subsection">
+      <div class="form-section-header">
+        <p class="section-kicker">Governanca</p>
+        <h2>Sinais de maturidade</h2>
+      </div>
+      <div class="form-grid">
+        {% for field in form %}
+          {% if field.name == "has_methodology" or field.name == "has_work_plan" or field.name == "has_timeline" or field.name == "has_budget_plan" or field.name == "has_territorial_network" or field.name == "has_data_governance" or field.name == "has_validation_plan" or field.name == "has_public_policy_alignment" or field.name == "has_readme" or field.name == "has_ci" or field.name == "has_tests" or field.name == "tags_text" %}
+          <div class="form-field {% if field.field.widget.input_type == 'checkbox' %}form-field-checkbox{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+            {% if field.errors %}<p class="field-error">{{ field.errors|join:", " }}</p>{% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="form-section panel-subsection form-section-wide">
+      <div class="form-section-header">
+        <p class="section-kicker">Escopo</p>
+        <h2>Problema, objetivos e plano</h2>
+      </div>
+      <div class="form-grid">
+        {% for field in form %}
+          {% if field.name == "problem_statement" or field.name == "justification" or field.name == "general_objective" or field.name == "specific_objectives" or field.name == "methodology" or field.name == "work_plan_summary" or field.name == "expected_deliverables_summary" %}
+          <div class="form-field {% if field.field.widget.input_type == 'checkbox' %}form-field-checkbox{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+            {% if field.errors %}<p class="field-error">{{ field.errors|join:", " }}</p>{% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
     <div class="form-actions">
       <button class="header-button" type="submit">{{ submit_label }}</button>
       <a class="header-link" href="{% url 'portfolio:dashboard' %}">Cancelar</a>

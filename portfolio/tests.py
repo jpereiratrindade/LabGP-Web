@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.template import Context, Template
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -61,6 +62,30 @@ class DashboardViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.project.title)
 
+    def test_project_detail_shows_extended_project_metadata(self):
+        self.project.source_repo_path = "/repos/projeto-teste"
+        self.project.justification = "Projeto relevante para a governanca."
+        self.project.specific_objectives = "Objetivo A; Objetivo B"
+        self.project.work_plan_summary = "Plano em ciclos curtos."
+        self.project.expected_deliverables_summary = "Painel e trilha operacional."
+        self.project.has_readme = True
+        self.project.has_ci = True
+        self.project.has_tests = True
+        self.project.tags = ["GSDD", "Sister"]
+        self.project.save()
+
+        self.client.login(username="tester", password="senha-forte-123")
+        response = self.client.get(
+            reverse("portfolio:project_detail", kwargs={"slug": self.project.slug})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "/repos/projeto-teste")
+        self.assertContains(response, "Projeto relevante para a governanca.")
+        self.assertContains(response, "Plano em ciclos curtos.")
+        self.assertContains(response, "GSDD")
+        self.assertContains(response, "README")
+
     def test_login_page_uses_portuguese_labels(self):
         response = self.client.get(reverse("login"))
         self.assertEqual(response.status_code, 200)
@@ -75,6 +100,13 @@ class DashboardViewTests(TestCase):
         self.assertContains(response, "Titulo do projeto")
         self.assertContains(response, "Instituicao")
         self.assertContains(response, "Projeto intensivo em software")
+        self.assertContains(response, "Caminho do repositorio fonte")
+        self.assertContains(response, "Possui README")
+        self.assertContains(response, "Tags institucionais")
+        self.assertContains(response, "Nucleo do projeto")
+        self.assertContains(response, "Fase, tempo e entregas")
+        self.assertContains(response, "Sinais de maturidade")
+        self.assertContains(response, "Problema, objetivos e plano")
 
     def test_project_create_view_creates_project(self):
         self.client.login(username="tester", password="senha-forte-123")
@@ -91,6 +123,7 @@ class DashboardViewTests(TestCase):
                 "call_notice": "Edital Teste",
                 "project_type": "PD&I",
                 "line": "Linha Teste",
+                "source_repo_path": "/repos/labgp-web",
                 "lifecycle_status": ResearchProject.LifecycleStatus.PROPOSAL,
                 "board_status": ResearchProject.BoardStatus.BACKLOG,
                 "software_intensive": "on",
@@ -98,14 +131,27 @@ class DashboardViewTests(TestCase):
                 "planned_deliverables": 2,
                 "delivered_deliverables": 0,
                 "review_meetings": 0,
+                "has_readme": "on",
+                "has_ci": "on",
+                "has_tests": "on",
+                "justification": "Justificativa institucional",
                 "general_objective": "Objetivo",
+                "specific_objectives": "Objetivos especificos",
                 "methodology": "Metodo",
+                "work_plan_summary": "Plano de trabalho resumido",
+                "expected_deliverables_summary": "Entregas esperadas resumidas",
+                "tags_text": "FINEP\nSister",
             },
             follow=True,
         )
         self.assertEqual(response.status_code, 200)
         project = ResearchProject.objects.get(title="Novo Projeto Web")
         self.assertEqual(project.responsible_user, self.user)
+        self.assertEqual(project.source_repo_path, "/repos/labgp-web")
+        self.assertEqual(project.tags, ["FINEP", "Sister"])
+        self.assertTrue(project.has_readme)
+        self.assertTrue(project.has_ci)
+        self.assertTrue(project.has_tests)
 
     def test_project_owner_can_edit_owned_project(self):
         coordinator_user = get_user_model().objects.create_user(
@@ -314,6 +360,58 @@ class DashboardViewTests(TestCase):
         self.assertContains(response, "round-active")
         self.assertContains(response, "Dependencia externa")
         self.assertContains(response, "Fechar rodada ativa")
+
+    def test_project_detail_renders_round_artifact_links(self):
+        RoundRecord.objects.create(
+            project=self.project,
+            identifier="round-artifacts",
+            title="Rodada com artefatos",
+            status=RoundRecord.Status.ACTIVE,
+            spec_packet_path="/tmp/spec.md",
+            execution_plan_path="https://example.com/plan.md",
+            evidence_path="/tmp/evidence.json",
+            feedback_path="/tmp/feedback.md",
+        )
+
+        self.client.login(username="tester", password="senha-forte-123")
+        response = self.client.get(
+            reverse("portfolio:project_detail", kwargs={"slug": self.project.slug})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="file:///tmp/spec.md"', html=False)
+        self.assertContains(response, 'href="https://example.com/plan.md"', html=False)
+        self.assertContains(response, ">spec.md<", html=False)
+        self.assertContains(response, ">evidence.json<", html=False)
+
+    def test_dashboard_empty_state_offers_first_project_cta(self):
+        ResearchProject.objects.all().delete()
+
+        self.client.login(username="tester", password="senha-forte-123")
+        self.assign_group(self.user, GROUP_COORDENADORES)
+        response = self.client.get(reverse("portfolio:dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "O portfolio ainda esta vazio")
+        self.assertContains(response, "Registrar primeiro projeto")
+
+    def test_project_detail_empty_states_offer_governance_actions(self):
+        other_project = ResearchProject.objects.create(
+            title="Projeto sem trilhas",
+            institution="Embrapa",
+        )
+
+        self.client.login(username="tester", password="senha-forte-123")
+        self.assign_group(self.user, GROUP_GOVERNANCA)
+        response = self.client.get(
+            reverse("portfolio:project_detail", kwargs={"slug": other_project.slug})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Abrir primeira rodada")
+        self.assertContains(response, "Criar perfil de governanca")
+        self.assertContains(response, "Registre a primeira decisao")
+        self.assertContains(response, "Use DAI para tornar visiveis decisoes")
 
     def test_dashboard_counts_only_active_rounds_in_active_metric(self):
         RoundRecord.objects.create(
@@ -634,6 +732,22 @@ class DashboardViewTests(TestCase):
         )
 
 
+class PortfolioTemplateFiltersTests(TestCase):
+    def test_artifact_href_keeps_web_urls_and_wraps_file_paths(self):
+        rendered = Template(
+            "{% load portfolio_extras %}{{ local|artifact_href }}|{{ remote|artifact_href }}"
+        ).render(Context({"local": "/tmp/spec.md", "remote": "https://example.com/spec.md"}))
+
+        self.assertEqual(rendered, "file:///tmp/spec.md|https://example.com/spec.md")
+
+    def test_artifact_label_returns_last_path_segment(self):
+        rendered = Template(
+            "{% load portfolio_extras %}{{ value|artifact_label }}"
+        ).render(Context({"value": "/tmp/pacotes/spec-final.md"}))
+
+        self.assertEqual(rendered, "spec-final.md")
+
+
 class PortfolioApplicationServiceTests(TestCase):
     def test_save_research_project_persists_from_dto(self):
         responsible_user = get_user_model().objects.create_user(
@@ -650,6 +764,7 @@ class PortfolioApplicationServiceTests(TestCase):
             call_notice="Edital DTO",
             project_type="PD&I",
             line="Linha DTO",
+            source_repo_path="/repos/dto",
             lifecycle_status=ResearchProject.LifecycleStatus.PROPOSAL,
             board_status=ResearchProject.BoardStatus.BACKLOG,
             software_intensive=True,
@@ -667,9 +782,17 @@ class PortfolioApplicationServiceTests(TestCase):
             has_data_governance=True,
             has_validation_plan=False,
             has_public_policy_alignment=True,
+            has_readme=True,
+            has_ci=True,
+            has_tests=True,
+            tags=["DTO", "GSDD"],
             problem_statement="Problema mapeado",
+            justification="Justificativa via DTO",
             general_objective="Objetivo geral",
+            specific_objectives="Objetivos especificos via DTO",
             methodology="Metodo em rounds",
+            work_plan_summary="Plano resumido via DTO",
+            expected_deliverables_summary="Entregas via DTO",
         )
 
         project = save_research_project(dto, responsible_user=responsible_user)
@@ -677,6 +800,8 @@ class PortfolioApplicationServiceTests(TestCase):
         self.assertEqual(project.title, "Projeto via DTO")
         self.assertEqual(project.institution, "Embrapa")
         self.assertTrue(project.has_work_plan)
+        self.assertEqual(project.source_repo_path, "/repos/dto")
+        self.assertEqual(project.tags, ["DTO", "GSDD"])
         self.assertEqual(project.responsible_user, responsible_user)
 
     def test_save_dai_entry_sets_closed_at_from_dto(self):
